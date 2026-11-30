@@ -1,107 +1,93 @@
-# Первоначальная настройка проекта TeamFinder
+# Team Finder
 
-## 1. Виртуальное окружение
+## Описание
 
-Перед началом работы необходимо создать и активировать виртуальное окружение Python.  
+Платформа для поиска команды и управления проектами. Позволяет создавать профили, указывать навыки, публиковать проекты и присоединяться к разработке.
 
+## Требования
 
-1. **Создайте виртуальное окружение (в папке проекта):**
+- Python 3.11
+- Django 5.2
+- PostgreSQL 16 (поднимается в контейнере)
+- Docker и Docker Compose
+
+## Запуск
+
+1. Клонируйте репозиторий:
+
    ```bash
-   python3 -m venv venv
+   git clone <URL_РЕПОЗИТОРИЯ>
    ```
 
-   После этого появится папка `venv`, где будут храниться зависимости проекта.
+2. Перейдите в папку проекта:
 
-2. **Активируйте окружение:**
-
-    - **Windows (PowerShell):**
-      ```bash
-      venv\Scripts\Activate.ps1
-      ```
-    - **Windows (cmd):**
-      ```bash
-      venv\Scripts\activate
-      ```
-    - **Linux/Mac:**
-      ```bash
-      source venv/bin/activate
-      ```
-
-3. **Установите зависимости из `requirements.txt`:**
    ```bash
-   pip install -r requirements.txt
+   cd team-finder-ad
    ```
 
-   После установки в окружении будут доступны все нужные библиотеки Django-проекта.
+3. Создайте файл `.env` в корне проекта (образец — `.env_example`). Обязательные переменные:
 
-## 2. Создание `.env`
+   ```
+   DJANGO_SECRET_KEY=django-insecure-change-me
+   POSTGRES_DB=teamfinder
+   POSTGRES_PASSWORD=postgres
+   ```
 
-Файл `.env` содержит конфиденциальные настройки проекта — ключ Django, параметры БД и другие переменные.  
+   Остальные переменные (`DEBUG`, `DJANGO_ALLOWED_HOSTS`, `POSTGRES_USER`, `POSTGRES_HOST`, `POSTGRES_PORT`) необязательны: у них есть значения по умолчанию.
 
-Особое внимание обратите на строчку `TASK_VERSION=`. 
-Добавьте число, которое соответствует вашему варианту задания. 
-Этот параметр определяет, какие шаблоны использовать для сайта (из папок `templates_var1`/`templates_var2`/`templates_var3`).
-Лишние две папки не из вашего варианта можно удалить.
+4. Запустите контейнеры:
 
-В репозитории есть пример `.env_example`, который нужно скопировать и заполнить:
+   ```bash
+   docker compose up --build -d
+   ```
 
-```bash
-cp .env_example .env
-```
+5. Примените миграции:
 
-После этого откройте `.env` и укажите свои значения.  
+   ```bash
+   docker compose exec web python manage.py migrate
+   ```
 
-| Переменная            | Назначение                                                                                                                                                 |
-|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **DJANGO_SECRET_KEY** | Секретный ключ Django, используемый для подписи cookie и токенов. Можно сгенерировать при помощи `get_random_secret_key` из `django.core.management.utils` |
-| **DJANGO_DEBUG**      | Режим отладки. Установите `True` во время разработки.                                                                                                      |
-| **POSTGRES_DB**       | Имя базы данных PostgreSQL, которую будет использовать Django.                                                                                             |
-| **POSTGRES_USER**     | Имя пользователя PostgreSQL.                                                                                                                               |
-| **POSTGRES_PASSWORD** | Пароль пользователя PostgreSQL.                                                                                                                            |
-| **POSTGRES_HOST**     | Адрес сервера БД. В случае локальной разработки localhost.                                                                                                 |
-| **POSTGRES_PORT**     | Порт подключения к БД (по умолчанию `5432`).                                                                                                               |
-| **TASK_VERSION**      | Номер варианта вашего задания. Используется для определения набора HTML-шаблонов.                                                                          |
+6. Загрузите тестовые данные:
 
----
+   ```bash
+   docker compose exec web python manage.py loaddata fixtures/skills.json fixtures/users.json fixtures/projects.json fixtures/user_skills.json
+   ```
 
-## 3. Запуск PostgreSQL
+7. Установите пароли для тестовых аккаунтов:
 
-Для работы приложения **TeamFinder** используется база данных **PostgreSQL**.
-По условию задания база данных должна запускаться в контейнере Docker.
+   ```bash
+   docker compose exec web python manage.py shell -c "from django.contrib.auth import get_user_model; User = get_user_model(); [u.set_password('password123') or u.save() for u in User.objects.filter(email__in=['alice@test.com', 'bob@test.com', 'carol@test.com'])]"
+   ```
 
-В проекте уже есть пример файла `docker-compose.yml`. 
-Используйте готовый или измените под свои нужды, а дальше запускайте:
+Сайт будет доступен по адресу <http://localhost:8000/>.
 
-```bash
-docker compose up -d
-```
+## Тестовые аккаунты
 
-`-d` значит `detach`, то есть контейнер продолжит работать в фоне. Чтобы его остановить, надо будет ввести
+- alice@test.com / password123
+- bob@test.com / password123
+- carol@test.com / password123
 
-```bash
-docker compose down
-```
+## Администрирование
 
-Если возникает ошибка "permission denied while trying to connect to the Docker daemon socket", то может потребоваться добавить `sudo` перед командой.
+[Панель управления](http://localhost:8000/admin/)
 
----
-
-После этого база данных будет доступна по адресу `localhost:5432`.  
-Нужно будет использовать эти же параметры в файле `.env`.
-
-> Если на компьютере уже развёрнут сервер БД на порте 5432, и вы не хотите создавать БД для этого проекта на этом сервере, целесообразнее будет изменить порт на нестандартный.
-> Нестандартный порт нужно будет поставить слева в паре портов в docker-compose (`"5433":"5432"`) и в .env.
-
-## 4. Запуск Django
-
-После заполнения `.env` и настройки базы данных можно запустить сервер разработки:
+Создание администратора:
 
 ```bash
-python manage.py runserver
+docker compose exec web python manage.py createsuperuser
 ```
 
-Теперь проект доступен по адресу [http://localhost:8000](http://localhost:8000). 
-Если видите ракету с надписью "The install worked successfully! Congratulations!", то запуск прошёл успешно, Django работает!
-Осталось всего ничего: реализовать весь проект!
+## Структура проекта
 
-Если в процессе разработки способ развертывания приложения поменяется, обновите `readme.md` с пометкой ревьюеру, как запускать и проверять приложение.
+- `users/` — профили, навыки, аутентификация
+- `projects/` — проекты, участники, статусы
+- `team_finder/` — настройки проекта и общие утилиты
+- `fixtures/` — тестовые данные
+- `templates/` — HTML-шаблоны
+- `static/` — CSS, JS, изображения
+- `docker-compose.yml` — конфигурация контейнеров
+- `Dockerfile` — образ приложения
+
+## Автор
+
+Козлов А.М., [контакт](ССЫЛКА_НА_ВАШ_ПРОФИЛЬ)
