@@ -1,0 +1,71 @@
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+from .constants import NAME_MAX_LENGTH, PHONE_MAX_LENGTH, SKILL_NAME_MAX_LENGTH
+
+
+class User(AbstractUser):
+    avatar = models.ImageField(
+        "Аватар", upload_to="users/avatars/", blank=True, null=True
+    )
+
+    name = models.CharField(
+        "Имя", max_length=NAME_MAX_LENGTH, blank=True, default=""
+    )
+    surname = models.CharField(
+        "Фамилия", max_length=NAME_MAX_LENGTH, blank=True, default=""
+    )
+    about = models.TextField("О себе", blank=True, default="")
+    phone = models.CharField(
+        "Телефон", max_length=PHONE_MAX_LENGTH, blank=True, default=""
+    )
+    github_url = models.URLField("GitHub", blank=True, default="")
+
+    class Meta:
+        ordering = ["-date_joined"]
+        verbose_name = "Пользователь"
+        verbose_name_plural = "Пользователи"
+
+    def __str__(self):
+        return f"{self.name} {self.surname}"
+
+
+class Skill(models.Model):
+    """Навык (уникальное название)"""
+
+    name = models.CharField(
+        "Название навыка", max_length=SKILL_NAME_MAX_LENGTH, unique=True
+    )
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "Навык"
+        verbose_name_plural = "Навыки"
+
+    def __str__(self):
+        return self.name
+
+
+class UserSkill(models.Model):
+    """Связь пользователь ↔ навык"""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="user_skills"
+    )
+    skill = models.ForeignKey(
+        Skill, on_delete=models.CASCADE, related_name="users_with_skill"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "skill"], name="unique_user_skill"
+            )
+        ]
+        ordering = ["-created_at"]
+        verbose_name = "Навык пользователя"
+        verbose_name_plural = "Навыки пользователей"
+
+    def __str__(self):
+        return f"{self.user} — {self.skill}"
