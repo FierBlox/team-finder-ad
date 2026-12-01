@@ -1,5 +1,7 @@
 from django import forms
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import get_user_model
+
+from team_finder.forms import GithubUrlFormMixin
 
 User = get_user_model()
 
@@ -44,7 +46,7 @@ class LoginForm(forms.Form):
     password = forms.CharField(label="Пароль", widget=forms.PasswordInput)
 
 
-class ProfileEditForm(forms.ModelForm):
+class ProfileEditForm(GithubUrlFormMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ("name", "surname", "about", "phone", "github_url", "avatar")

@@ -22,23 +22,25 @@
             }
 
             try {
-                const res = await fetch('/users/ajax/add-skill/', {
+                const res = await fetch(`/users/${userId}/skills/add/`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRFToken': getCSRFToken()
                     },
-                    body: JSON.stringify({ skill_name: skillName, user_id: userId })
+                    body: JSON.stringify({ name: skillName })
                 });
 
                 const data = await res.json();
 
-                if (res.ok && data.success) {
-                    appendSkillChip(data.skill.user_skill_id, data.skill.name);
+                if (!res.ok) {
+                    alert(data.error || 'Не удалось добавить навык');
+                } else if (data.added) {
+                    appendSkillChip(data.skill_id, skillName);
                     input.value = '';
                     if (datalist) datalist.innerHTML = '';
                 } else {
-                    alert(data.error || 'Не удалось добавить навык');
+                    alert('Этот навык уже добавлен');
                 }
             } catch (err) {
                 console.error(err);
@@ -53,12 +55,13 @@
             e.preventDefault();
             if (!confirm('Удалить этот навык?')) return;
 
-            const userSkillId = removeBtn.dataset.userSkillId;
+            const skillId = removeBtn.dataset.skillId;
+            const userId = input.dataset.userId;
             const chip = removeBtn.closest('.skill-tag');
 
             try {
-                const res = await fetch(`/users/ajax/remove-skill/${userSkillId}/`, {
-                    method: 'DELETE',
+                const res = await fetch(`/users/${userId}/skills/${skillId}/remove/`, {
+                    method: 'POST',
                     headers: { 'X-CSRFToken': getCSRFToken() }
                 });
 
@@ -83,8 +86,8 @@
 
         const chip = document.createElement('div');
         chip.className = 'skill-tag';
-        chip.dataset.userSkillId = id;
-        chip.innerHTML = `<span>${name}</span><button type="button" class="remove-skill-btn" data-user-skill-id="${id}">×</button>`;
+        chip.dataset.skillId = id;
+        chip.innerHTML = `<span>${name}</span><button type="button" class="remove-skill-btn" data-skill-id="${id}">×</button>`;
         container.appendChild(chip);
     }
 

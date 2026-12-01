@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from team_finder.utils import get_page_object
-
+from .constants import STATUS_CLOSED, STATUS_OPEN
 from .forms import ProjectForm
 from .models import Project
 
@@ -22,26 +22,21 @@ def project_list_view(request):
 @login_required
 def create_project_view(request):
     form = ProjectForm(request.POST or None)
-    if form.is_valid():
-        project = form.save(commit=False)
-        project.owner = request.user
-        project.save()
-        project.participants.add(request.user)
-        return redirect("projects:detail", project_id=project.id)
-    return render(
-        request,
-        "projects/create_project.html",
-        {"form": form, "is_edit": False},
-    )
+    if not form.is_valid():
+        return render(
+            request,
+            "projects/create_project.html",
+            {"form": form, "is_edit": False},
+        )
+    project = form.save(commit=False)
+    project.owner = request.user
+    project.save()
+    project.participants.add(request.user)
+    return redirect("projects:detail", project_id=project.id)
 
 
 def project_detail(request, project_id):
-    project = get_object_or_404(
-        Project.objects.select_related("owner").prefetch_related(
-            "participants"
-        ),
-        id=project_id,
-    )
+    project = get_object_or_404(Project, id=project_id)
     return render(
         request, "projects/project_details.html", {"project": project}
     )
@@ -49,32 +44,34 @@ def project_detail(request, project_id):
 
 @login_required
 def edit_project_view(request, project_id):
-    project = get_object_or_404(Project, id=project_id, owner=request.user)
-    form = ProjectForm(request.POST or None, instance=project)
-    if form.is_valid():
-        form.save()
+    project = get_object_or_404(Project, id=project_id)
+    if project.owner != request.user:
         return redirect("projects:detail", project_id=project.id)
-    return render(
-        request,
-        "projects/create_project.html",
-        {"form": form, "is_edit": True},
-    )
+    form = ProjectForm(request.POST or None, instance=project)
+    if not form.is_valid():
+        return render(
+            request,
+            "projects/create_project.html",
+            {"form": form, "is_edit": True},
+        )
+    form.save()
+    return redirect("projects:detail", project_id=project.id)
 
 
 @login_required
 @require_http_methods(["POST"])
 def complete_project_view(request, project_id):
-    project = get_object_or_404(Project, id=project_id, owner=request.user)
-    if project.status != Project.STATUS_OPEN:
+    project = get_object_or_404(Project, id=project_id)
+    if project.owner != request.user:
+        return redirect("projects:detail", project_id=project.id)
+    if project.status != STATUS_OPEN:
         return JsonResponse(
             {"status": "error", "message": "Проект уже завершён"},
             status=HTTPStatus.BAD_REQUEST,
         )
-    project.status = Project.STATUS_CLOSED
+    project.status = STATUS_CLOSED
     project.save()
-    return JsonResponse(
-        {"status": "ok", "project_status": Project.STATUS_CLOSED}
-    )
+    return JsonResponse({"status": "ok", "project_status": project.status})
 
 
 @login_required
@@ -87,7 +84,8 @@ def toggle_participate(request, project_id):
         return JsonResponse(
             {
                 "status": "error",
-                "message": "Автор не может участвовать в своём проекте",
+                "message": "Автор не может отказаться от участия "
+                "в своём проекте",
             },
             status=HTTPStatus.BAD_REQUEST,
         )

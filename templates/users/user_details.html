@@ -125,12 +125,12 @@
         
         <div id="skills-list-container" class="skills-list">
             {% for user_skill in user.user_skills.all %}
-            <div class="skill-tag" data-user-skill-id="{{ user_skill.id }}">
+            <div class="skill-tag" data-skill-id="{{ user_skill.skill.id }}">
                 <span>{{ user_skill.skill.name }}</span>
                 <button 
                     type="button" 
                     class="remove-skill-btn" 
-                    data-user-skill-id="{{ user_skill.id }}"
+                    data-skill-id="{{ user_skill.skill.id }}"
                 >
                     ×
                 </button>

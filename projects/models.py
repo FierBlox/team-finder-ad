@@ -4,8 +4,6 @@ from django.db import models
 from .constants import (
     PROJECT_NAME_MAX_LENGTH,
     STATUS_CHOICES,
-    STATUS_CLOSED,
-    STATUS_MAX_LENGTH,
     STATUS_OPEN,
 )
 
@@ -13,9 +11,6 @@ User = get_user_model()
 
 
 class Project(models.Model):
-    STATUS_OPEN = STATUS_OPEN
-    STATUS_CLOSED = STATUS_CLOSED
-
     owner = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -27,7 +22,7 @@ class Project(models.Model):
     github_url = models.URLField("Ссылка на GitHub", blank=True)
     status = models.CharField(
         "Статус",
-        max_length=STATUS_MAX_LENGTH,
+        max_length=max(len(value) for value, _ in STATUS_CHOICES),
         choices=STATUS_CHOICES,
         default=STATUS_OPEN,
     )

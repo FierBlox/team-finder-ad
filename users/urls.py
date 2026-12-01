@@ -13,10 +13,10 @@ urlpatterns = [
         name="change_password",
     ),
     path("<int:user_id>/", views.user_profile, name="profile"),
-    path("ajax/search-skills/", views.search_skills, name="search_skills"),
-    path("ajax/add-skill/", views.add_skill, name="add_skill"),
+    path("skills/", views.search_skills, name="search_skills"),
+    path("<int:user_id>/skills/add/", views.add_skill, name="add_skill"),
     path(
-        "ajax/remove-skill/<int:user_skill_id>/",
+        "<int:user_id>/skills/<int:skill_id>/remove/",
         views.remove_skill,
         name="remove_skill",
     ),
